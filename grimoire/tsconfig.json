@@ -1,5 +1,11 @@
 {
   "files": [],
+  // Read by the shadcn-vue CLI; the real alias for the app lives in tsconfig.app.json.
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
   "references": [
     {
       "path": "./tsconfig.node.json"
