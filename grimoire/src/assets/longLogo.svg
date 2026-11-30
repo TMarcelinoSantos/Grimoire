@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="24" viewBox="0 0 108 24" role="img" aria-label="Grimoire">
+  <g fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 8.5c-2.2-1.6-5.2-2-8-1.5v11.5c2.8-.5 5.8 0 8 1.5" />
+    <path d="M12 8.5c2.2-1.6 5.2-2 8-1.5v11.5c-2.8-.5-5.8 0-8 1.5" />
+    <path d="M12 8.5V20" />
+    <path d="M12 1.8l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+  </g>
+  <text x="31" y="18.5" fill="#ffffff" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="700">Grimoire</text>
+</svg>

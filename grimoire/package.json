@@ -16,6 +16,8 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "^4.3.3",
+    "@hugeicons/vue": "^1.0.8",
     "@lucide/vue": "^1.84.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
