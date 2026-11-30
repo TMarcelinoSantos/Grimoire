@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import Lightfall from '@/components/Lightfall/Lightfall.vue'
+import PillNav from '@/components/PillNav/PillNav.vue'
+import logo from '@/assets/logo.svg'
 
 </script>
 
@@ -31,6 +33,29 @@ import Lightfall from '@/components/Lightfall/Lightfall.vue'
       :light-mode="false"
     />
   </div>
+
+  <header class="fixed left-6 top-6 z-20">
+  <PillNav
+    :logo="logo"
+    logo-alt="Grimoire"
+    :items="[
+      { label: 'Characters', href: '/' },
+      { label: 'Compendium', href: '/journal' },
+      { label: 'Dice', href: '/photos' }
+    ]"
+    active-href="/"
+    item-style="pill"
+    hover-effect="fill"
+    indicator="dot"
+    layout="split"
+    surface="glass"
+    size="md"
+    :bounce="0.3"
+    :stretch="0.5"
+    collapse="auto"
+    :intro="true"
+  />
+  </header>
 
   <main class="relative z-10 min-h-screen text-white">
     <RouterView />
