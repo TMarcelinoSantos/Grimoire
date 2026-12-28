@@ -21,6 +21,8 @@
     "@lucide/vue": "^1.84.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "dexie": "^4.4.7",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "^4.0.3",
     "vue": "^3.5.42",
     "vue-router": "^5.3.1"

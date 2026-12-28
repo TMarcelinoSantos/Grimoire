@@ -56,7 +56,7 @@ const speedFor = (race: string) =>
   /dwarf|halfling|gnome/i.test(race) ? 25 : /wood elf/i.test(race) ? 35 : 30
 
 // Each class has its own hover color and portrait in public/portraits/<class>.svg.
-const CLASS_ACCENT: Record<CharacterClass, string> = {
+export const CLASS_ACCENT: Record<CharacterClass, string> = {
   Barbarian: '#ff7043',
   Bard: '#ff5cc8',
   Cleric: '#ffd54a',
@@ -70,6 +70,12 @@ const CLASS_ACCENT: Record<CharacterClass, string> = {
   Warlock: '#b07aff',
   Wizard: '#5b7bff',
 }
+
+export const classDetails = (cls: CharacterClass) => ({
+  feature: CLASS_FEATURE[cls],
+  accent: CLASS_ACCENT[cls],
+  portrait: `/portraits/${cls.toLowerCase()}.svg`,
+})
 
 type Row = [name: string, race: string, cls: CharacterClass, level: number, hp: number, maxHp: number, ac: number]
 
@@ -96,7 +102,7 @@ const ROWS: Row[] = [
   ['Obadiah Crowe', 'Human', 'Warlock', 6, 39, 45, 13],
 ]
 
-export const characters: Character[] = ROWS.map(([name, race, cls, level, cur, max, ac]) => ({
+export const sampleCharacters: Character[] = ROWS.map(([name, race, cls, level, cur, max, ac]) => ({
   id: name.toLowerCase().replace(/[^a-z]+/g, '-'),
   name,
   race,
@@ -106,7 +112,5 @@ export const characters: Character[] = ROWS.map(([name, race, cls, level, cur, m
   ac,
   speed: speedFor(race),
   abilities: Object.fromEntries(ABILITY_KEYS.map((k, i) => [k, CLASS_ABILITIES[cls][i]!])) as Abilities,
-  feature: CLASS_FEATURE[cls],
-  accent: CLASS_ACCENT[cls],
-  portrait: `/portraits/${cls.toLowerCase()}.svg`,
+  ...classDetails(cls),
 }))

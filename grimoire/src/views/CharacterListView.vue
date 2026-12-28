@@ -2,7 +2,16 @@
 import { computed, ref } from 'vue'
 import ChromaGrid, { type ChromaItem } from '@/components/ChromaGrid/ChromaGrid.vue'
 import SpecularButton from '@/components/SpecularButton/SpecularButton.vue'
-import { ABILITY_KEYS, characters, type Character, type CharacterClass } from '@/data/characters'
+
+// ---------- data ----------
+import { storeToRefs } from 'pinia'
+import { ABILITY_KEYS, type Character, type CharacterClass } from '@/data/characters'
+import { parseSheet } from '@/lib/parseSheet'
+import { readPdfFields } from '@/lib/readPdf'
+import { useCharacterStore } from '@/stores/characters'
+
+const store = useCharacterStore()
+const { characters } = storeToRefs(store)
 
 const specular = {
   radius: 18,
@@ -30,13 +39,13 @@ const classFilter = ref<CharacterClass | ''>('')
 
 const classCounts = computed(() => {
   const counts = new Map<CharacterClass, number>()
-  for (const c of characters) counts.set(c.cls, (counts.get(c.cls) ?? 0) + 1)
+  for (const c of characters.value) counts.set(c.cls, (counts.get(c.cls) ?? 0) + 1)
   return [...counts].sort(([a], [b]) => a.localeCompare(b))
 })
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return characters.filter(
+  return characters.value.filter(
     (c) =>
       (!classFilter.value || c.cls === classFilter.value) &&
       (!q || `${c.name} ${c.race} ${c.cls}`.toLowerCase().includes(q)),
@@ -59,8 +68,8 @@ function clearFilters() {
 }
 
 // ---------- selection and preview ----------
-const selectedId = ref(characters[0]?.id ?? '')
-const selected = computed<Character | undefined>(() => characters.find((c) => c.id === selectedId.value))
+const selectedId = ref(characters.value[0]?.id ?? '')
+const selected = computed<Character | undefined>(() => characters.value.find((c) => c.id === selectedId.value))
 const selectedIndex = computed(() => filtered.value.findIndex((c) => c.id === selectedId.value))
 
 function onSelect(_item: ChromaItem, index: number) {
@@ -75,13 +84,26 @@ const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 const fileInput = ref<HTMLInputElement | null>(null)
 const status = ref('')
 
-// shortcut: only confirms the file type; reading the PDF's form fields (pdf-lib) comes next.
-function onFile(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+store
+  .load()
+  .then(() => (selectedId.value ||= characters.value[0]?.id ?? ''))
+  .catch(() => (status.value = 'Could not load your saved characters.'))
+
+async function onFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // lets the same file be picked again
   if (!file) return
-  status.value = file.name.toLowerCase().endsWith('.pdf')
-    ? `“${file.name}” received. Reading character sheets is coming soon.`
-    : 'Choose a PDF character sheet.'
+  status.value = `Reading “${file.name}”…`
+  try {
+    const character = parseSheet(await readPdfFields(file))
+    await store.save(character)
+    clearFilters()
+    selectedId.value = character.id
+    status.value = `${character.name} imported.`
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Could not import this sheet.'
+  }
 }
 
 // shortcut: there is no sheet page yet; point this at the sheet route once it exists.
@@ -92,9 +114,7 @@ function openSheet() {
 </script>
 
 <template>
-  <!-- Background and nav come from App.vue; pt-32 keeps content clear of the fixed nav. -->
-  <!-- On large screens the page is exactly one screen tall and only the card grid scrolls. -->
-  <!-- The 56rem floor stops short windows from squeezing the preview panel; the page scrolls instead. -->
+  <!-- Background and nav come from App.vue -->
   <section class="mx-auto flex w-full max-w-7xl flex-col px-6 pt-32 pb-16 lg:h-[max(100vh,56rem)] lg:pb-8">
     <!-- Glass frame: lets the light streaks show through, blurred, behind the content. -->
     <div
@@ -187,9 +207,15 @@ function openSheet() {
           v-else
           class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 py-20 text-center"
         >
-          <p class="text-lg font-medium">No adventurers match</p>
-          <p class="text-sm text-white/55">Try another name, or clear the filters.</p>
-          <button type="button" class="chip" @click="clearFilters">Clear filters</button>
+          <template v-if="characters.length">
+            <p class="text-lg font-medium">No adventurers match</p>
+            <p class="text-sm text-white/55">Try another name, or clear the filters.</p>
+            <button type="button" class="chip" @click="clearFilters">Clear filters</button>
+          </template>
+          <template v-else>
+            <p class="text-lg font-medium">No adventurers yet</p>
+            <p class="text-sm text-white/55">Import a PDF sheet to add your first one.</p>
+          </template>
         </div>
         </div>
 
