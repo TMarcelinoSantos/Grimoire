@@ -27,6 +27,48 @@ export interface Entry extends Article {
   text: string
 }
 
+/** Rules that belong with another subject share its miniature. */
+const RULE_ART: Record<string, string> = {
+  Combat: 'combat',
+  Spellcasting: 'spells',
+  Equipment: 'equipment',
+  'Weapon property': 'equipment',
+}
+/** Each school of magic has its own scene; divination keeps the stargazers of the spells. */
+const SCHOOL_ART: Record<string, string> = {
+  abjuration: 'celestial',
+  conjuration: 'fiend',
+  enchantment: 'bard',
+  evocation: 'elemental',
+  illusion: 'aberration',
+  necromancy: 'undead',
+  transmutation: 'races',
+}
+const MONSTER_ART =
+  /\b(aberration|beast|celestial|dragon|elemental|fey|fiend|giant|humanoid|monstrosity|plant|undead)s?\b/
+const CLASSES =
+  /barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard/i
+
+/** The name of the miniature that illustrates an article. */
+export function artFor({
+  kind,
+  id,
+  name,
+  sub,
+}: Pick<Entry, 'kind' | 'id' | 'name' | 'sub'>): string {
+  if (kind === 'spells' || sub === 'School of magic') {
+    const words = (kind === 'spells' ? sub : name).toLowerCase().split(' ')
+    return words.map((w) => SCHOOL_ART[w]).find(Boolean) ?? 'spells'
+  }
+  if (kind === 'monsters') return sub.match(MONSTER_ART)?.[1] ?? 'monsters'
+  if (kind === 'classes') {
+    const cls = (sub === 'Class' ? id : sub).match(CLASSES)![0].toLowerCase()
+    return cls === 'warlock' ? 'fiend' : cls
+  }
+  if (kind === 'rules') return RULE_ART[sub === 'Chapter' ? name : sub] ?? 'rules'
+  return kind
+}
+
 const files = import.meta.glob<Article[]>('@/data/compendium/*.json', { import: 'default' })
 
 /** Loaded only when the compendium is first opened. */

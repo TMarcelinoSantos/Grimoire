@@ -10,7 +10,9 @@ const LINKS = [
 
 const route = useRoute()
 const isActive = (href: string) =>
-  href === '/' ? route.path === '/' || route.path.startsWith('/character') : route.path.startsWith(href)
+  href === '/'
+    ? route.path === '/' || route.path.startsWith('/character')
+    : route.path.startsWith(href)
 </script>
 
 <template>
@@ -18,7 +20,9 @@ const isActive = (href: string) =>
   <div class="wall fixed inset-0" aria-hidden="true"><div class="candle absolute inset-0" /></div>
 
   <div class="relative flex min-h-screen flex-col">
-    <header class="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#4d3714] bg-black/85 px-4 sm:px-8">
+    <header
+      class="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#4d3714] bg-black/85 px-4 sm:px-8"
+    >
       <RouterLink to="/" class="flex items-center gap-2 font-gothic text-2xl gilt">
         <img :src="logo" alt="" class="size-7" />
         <span class="max-sm:sr-only">Grimoire</span>
@@ -55,14 +59,27 @@ const isActive = (href: string) =>
   animation: flicker 5s ease-in-out infinite;
 }
 @keyframes flicker {
-  0%, 100% { opacity: 0.8; }
-  22% { opacity: 1; }
-  38% { opacity: 0.72; }
-  61% { opacity: 0.95; }
-  79% { opacity: 0.78; }
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  22% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.72;
+  }
+  61% {
+    opacity: 0.95;
+  }
+  79% {
+    opacity: 0.78;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .candle { animation: none; }
+  .candle {
+    animation: none;
+  }
 }
 .nav-on::after {
   content: '';
