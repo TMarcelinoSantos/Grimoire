@@ -85,7 +85,7 @@ async function roll() {
           v-for="sides in SIDES"
           :key="sides"
           type="button"
-          class="niche !max-w-none"
+          class="niche niche-wide"
           :class="{ 'niche-on': counts[sides] }"
           :disabled="status === 'rolling' || full(sides)"
           :aria-label="`Add a d${sides}`"

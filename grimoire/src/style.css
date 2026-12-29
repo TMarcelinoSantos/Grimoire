@@ -307,6 +307,26 @@
   .niche-on > span:first-child {
     background-image: url('@/assets/carved/niche-lit.webp');
   }
+  /* Shares the whole row. The arch keeps its shape; only the wood beside it grows. */
+  .niche-wide {
+    max-width: none;
+    @media (width >= 64rem) {
+      padding-inline: 0;
+      > span:first-child {
+        --post: url('@/assets/carved/niche-post.webp');
+        --arch: url('@/assets/carved/niche-wide.webp');
+        --shade: rgb(10 4 0 / 0.75);
+        background:
+          var(--post) -0.48rem 0 / auto 100% no-repeat,
+          var(--post) calc(100% + 0.48rem) 0 / auto 100% no-repeat,
+          linear-gradient(90deg, var(--shade), #0000 1.3rem calc(100% - 1.3rem), var(--shade)),
+          var(--arch) center / auto 100%;
+      }
+      &.niche-on > span:first-child {
+        --arch: url('@/assets/carved/niche-wide-lit.webp');
+      }
+    }
+  }
   .niche-on img,
   .niche-on:hover img {
     filter: brightness(1.12) drop-shadow(0 5px 5px rgb(70 30 0 / 0.95));

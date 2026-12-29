@@ -117,7 +117,7 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
           ]"
           :key="key"
           type="button"
-          class="niche !max-w-none"
+          class="niche niche-wide"
           :class="{ 'niche-on': kind === key }"
           :aria-pressed="kind === key"
           @click="kind = key"
