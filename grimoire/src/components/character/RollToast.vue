@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import CrownedTotal from '@/components/CrownedTotal.vue'
 import DieFace from '@/components/character/DieFace.vue'
 import { useRollStore } from '@/stores/rolls'
 import { describeRoll } from '@/lib/describeRoll'
@@ -51,14 +52,14 @@ onBeforeUnmount(() => clearTimeout(timer))
               : roll.dice.length > 2
                 ? 'w-14 text-lg'
                 : roll.dice.length > 1
-                  ? 'w-20 text-2xl'
+                  ? 'w-20 text-2xl max-sm:w-16'
                   : 'w-28 text-4xl'
           "
         />
       </div>
       <div class="min-w-0 flex-1" role="status">
         <p class="text-lg leading-tight font-semibold">{{ roll.label }}</p>
-        <p class="font-gothic text-6xl leading-none font-semibold gilt">{{ roll.total }}</p>
+        <CrownedTotal :roll="roll" class="text-6xl" />
         <p class="leading-tight">{{ describeRoll(roll) }}</p>
         <p v-if="natural === 20" class="font-semibold text-[#ffd96b]">Natural 20!</p>
         <p v-if="natural === 1" class="font-semibold text-[#ff9c8c]">Natural 1</p>

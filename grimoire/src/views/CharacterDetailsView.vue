@@ -5,6 +5,7 @@ import { storeToRefs } from 'pinia'
 import CharacterPicture from '@/components/CharacterPicture.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import IlluminatedInitial from '@/components/IlluminatedInitial.vue'
+import IvyGrowth from '@/components/IvyGrowth.vue'
 import CombatTab from '@/components/character/CombatTab.vue'
 import CompanionsTab from '@/components/character/CompanionsTab.vue'
 import ConditionsTab from '@/components/character/ConditionsTab.vue'
@@ -19,6 +20,7 @@ import SpellsTab from '@/components/character/SpellsTab.vue'
 import StoryTab from '@/components/character/StoryTab.vue'
 import { ABILITY_KEYS } from '@/data/characters'
 import { medal, shield } from '@/lib/art'
+import { curve, vine } from '@/lib/ivy'
 import { addTemp, damage, fmt, heal, longRest, mod, passiveWisdom, shortRest } from '@/lib/rules'
 import { useCharacterStore } from '@/stores/characters'
 import { useRollStore } from '@/stores/rolls'
@@ -72,6 +74,23 @@ function changeHp(apply: typeof damage) {
   store.update(character.value.id, (c) => (c.hp = apply(c.hp, n)))
   amount.value = ''
 }
+
+/** Ivy along the foot of the bar, as long as the hit points that are left. */
+const lifeVine = (w: number, h: number) =>
+  vine(
+    curve(60, (t) => [2 + (w - 4) * t, h - 1 + 2 * Math.sin(t * 16)]),
+    {
+      size: 14,
+      every: 14,
+      width: 1.8,
+      flowers: [
+        { at: 0.18, sprite: 'rose' },
+        { at: 0.42, sprite: 'bluet' },
+        { at: 0.66, sprite: 'rose' },
+        { at: 0.9, sprite: 'bluet' },
+      ],
+    },
+  )
 
 const DEATH_SAVES = { successes: 'gem-green', failures: 'gem-red' }
 
@@ -128,7 +147,7 @@ async function rest(dialog: typeof longDialog.value, apply: typeof longRest) {
           <img :src="shield(character.cls)" alt="" class="h-14 shrink-0" />
         </div>
 
-        <div>
+        <div class="relative">
           <div class="flex flex-wrap items-baseline justify-center gap-x-4 leading-none">
             <p v-if="character.hp.temp" class="text-[#8fbdf0]">
               <span class="text-3xl font-semibold">+{{ character.hp.temp }}</span> temp
@@ -152,6 +171,11 @@ async function rest(dialog: typeof longDialog.value, apply: typeof longRest) {
               :style="{ '--glass': color, width: `${(value / (character.hp.max + (character.hp.temp ?? 0))) * 100}%` }"
             />
           </div>
+          <IvyGrowth
+            :build="lifeVine"
+            :to="Math.min(1, (character.hp.cur + (character.hp.temp ?? 0)) / (character.hp.max + (character.hp.temp ?? 0)))"
+            :pad="[14, 120]"
+          />
           <input
             v-model.number="amount"
             type="number"

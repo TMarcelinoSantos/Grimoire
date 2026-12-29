@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import staff from '@/assets/illuminations/staff.webp'
 import IlluminatedInitial from '@/components/IlluminatedInitial.vue'
+import IvyGrowth from '@/components/IvyGrowth.vue'
 import DetailLeaf from '@/components/character/DetailLeaf.vue'
 import { medal, miniature } from '@/lib/art'
+import { curve, vine, type Paint } from '@/lib/ivy'
 import {
   artFor,
   KINDS,
@@ -97,6 +100,37 @@ function follow(event: MouseEvent) {
   router.push(href)
 }
 watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flush: 'post' })
+
+/** Ivy up both sides of the miniature, closed by a flower at the top. */
+function border(w: number, h: number): Paint {
+  const half = (side: 1 | -1) => {
+    const x = (w / 2) * side
+    const length = w + h
+    return vine(
+      curve(120, (t) => {
+        const d = t * length
+        const wave = 2 * Math.sin(d / 11)
+        if (d < w / 2) return [w / 2 + d * side, h + wave]
+        if (d < w / 2 + h) return [w / 2 + x + wave, h - (d - w / 2)]
+        return [w / 2 + x - (d - w / 2 - h) * side, wave]
+      }),
+      {
+        size: 21,
+        every: 23,
+        flowers: [
+          { at: w / 2 / length, sprite: side > 0 ? 'rose' : 'bluet' },
+          { at: (w / 2 + h) / length, sprite: side > 0 ? 'bluet' : 'rose' },
+          ...(side > 0 ? [{ at: 1, sprite: 'rose' as const }] : []),
+        ],
+      },
+    )
+  }
+  const [left, right] = [half(-1), half(1)]
+  return (g, grown) => {
+    left(g, grown)
+    right(g, grown)
+  }
+}
 </script>
 
 <template>
@@ -141,7 +175,7 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
       <div
         class="parchment margin-vine pr-2 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-5 lg:pr-4 lg:pb-4"
       >
-        <div class="flex h-[75dvh] flex-col lg:h-auto lg:min-h-0">
+        <div class="flex h-[75dvh] flex-col lg:row-start-1 lg:h-auto lg:min-h-0">
           <header class="flex items-center gap-4 pt-4 pb-3">
             <IlluminatedInitial text="Compendium" class="size-14 shrink-0 sm:size-16" />
             <h1 class="font-gothic text-3xl font-semibold sm:text-4xl">Compendium</h1>
@@ -192,8 +226,8 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
           </div>
         </div>
 
-        <DetailLeaf ref="leaf" label="Article" vellum class="lg:mt-4">
-          <article ref="article" class="ruled text-lg leading-snug" @click="follow">
+        <DetailLeaf ref="leaf" label="Article" vellum class="lg:col-start-2 lg:row-start-1 lg:mt-4">
+          <article ref="article" class="ruled relative text-lg leading-snug" @click="follow">
             <template v-if="open">
               <img
                 :key="art"
@@ -202,6 +236,7 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
                 class="miniature"
                 :class="banner ? 'miniature-banner' : 'miniature-side'"
               />
+              <IvyGrowth :key="open.name" :build="border" :pad="[16, 24]" :ms="1700" />
               <header class="flex items-center gap-3">
                 <img v-if="isItem(open)" :src="picture(open)" alt="" class="size-14 shrink-0" />
                 <div class="min-w-0">
@@ -225,6 +260,7 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
             </template>
             <template v-else>
               <img :src="miniature('all', 'page')" alt="" class="miniature miniature-side" />
+              <IvyGrowth :build="border" :pad="[16, 24]" :ms="1700" />
               <h2 class="title">
                 {{
                   route.params.id && !status
@@ -266,6 +302,12 @@ watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flus
             </p>
           </article>
         </DetailLeaf>
+        <!-- Lies over the margin of the article, so it stays in place while the text scrolls -->
+        <img
+          :src="staff"
+          alt=""
+          class="grow-up pointer-events-none z-10 col-start-2 row-start-1 mb-[1.05rem] ml-[0.55rem] h-[19rem] self-end max-xl:hidden"
+        />
       </div>
     </div>
   </section>

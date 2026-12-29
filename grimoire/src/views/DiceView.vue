@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import CrownedTotal from '@/components/CrownedTotal.vue'
 import RollHistory from '@/components/RollHistory.vue'
 import { dieImage } from '@/lib/art'
 import { describeRoll } from '@/lib/describeRoll'
@@ -168,7 +169,7 @@ async function roll() {
           <div class="mb-3 min-h-34 border-b border-[#96afe1]/30 pb-3 text-center" role="status">
             <template v-if="result">
               <p class="text-lg leading-tight font-semibold">{{ result.label }}</p>
-              <p class="font-gothic text-7xl leading-none font-semibold gilt">{{ result.total }}</p>
+              <CrownedTotal :roll="result" class="mx-auto text-7xl" />
               <p
                 v-if="result.dice.length > 1 || result.mod"
                 class="mt-1 text-lg leading-tight break-words"

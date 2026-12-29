@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import { expect, it } from 'vitest'
 import { blankDetails, classDetails, type Character } from '@/data/characters'
-import { rollText } from '@/lib/dice'
+import { isNatural20, rollText } from '@/lib/dice'
 import { mergeImport } from '@/lib/mergeImport'
 import { newFeature, parseFeatures } from '@/lib/parseFeatures'
 import { longRest, shortRest } from '@/lib/rules'
@@ -54,4 +54,10 @@ it('keeps what only exists in the app when a sheet is imported again', () => {
     level: 5, journal: saved.journal, picture: saved.picture, attacks: saved.attacks, spells: saved.spells,
     featureList: [{ name: 'Channel', text: 'New text', max: 2, used: 1 }],
   })
+})
+
+it('crowns a 20 only on a d20 that counted', () => {
+  expect(isNatural20([{ sides: 6, value: 3 }, { sides: 20, value: 20 }])).toBe(true)
+  expect(isNatural20([{ sides: 100, value: 20 }, { sides: 20, value: 19 }])).toBe(false)
+  expect(isNatural20([{ sides: 20, value: 20, dropped: true }, { sides: 20, value: 4 }])).toBe(false)
 })

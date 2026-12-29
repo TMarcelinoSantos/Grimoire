@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CharacterPicture from '@/components/CharacterPicture.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ImportScroll from '@/components/ImportScroll.vue'
 import IlluminatedInitial from '@/components/IlluminatedInitial.vue'
 import allIcon from '@/assets/carved/medal-all.webp'
 import flourish from '@/assets/carved/flourish.webp'
@@ -52,6 +53,7 @@ const selected = computed<Character | undefined>(() => characters.value.find((c)
 const replaceDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const status = ref('')
+const scroll = ref<InstanceType<typeof ImportScroll> | null>(null)
 
 store
   .load()
@@ -63,19 +65,24 @@ async function onFile(event: Event) {
   const file = input.files?.[0]
   input.value = '' // lets the same file be picked again
   if (!file) return
-  status.value = `Reading “${file.name}”…`
+  status.value = ''
+  scroll.value?.open(`Reading “${file.name}”…`)
   try {
     const character = parseSheet(await readPdfFields(file))
     const saved = characters.value.find((c) => c.id === character.id)
     if (saved && !(await replaceDialog.value?.ask())) {
+      scroll.value?.close()
       status.value = 'Import cancelled.'
       return
     }
     await store.save(saved ? mergeImport(saved, character) : character)
     clearFilters()
     selectedId.value = character.id
-    status.value = `${character.name} imported.`
+    const done = `${character.name} imported.`
+    await scroll.value?.finish(done)
+    status.value = done
   } catch (error) {
+    scroll.value?.close()
     status.value = error instanceof Error ? error.message : 'Could not import this sheet.'
   }
 }
@@ -152,7 +159,7 @@ function openSheet() {
             v-if="filtered.length < 3"
             :src="flourish"
             alt=""
-            class="pointer-events-none absolute right-3 bottom-3 w-[34rem] max-w-[80%]"
+            class="grow-branch pointer-events-none absolute right-3 bottom-3 w-[34rem] max-w-[80%]"
           />
 
           <header class="relative flex items-center gap-4 pt-5 pb-3">
@@ -272,6 +279,7 @@ function openSheet() {
       </aside>
     </div>
 
+    <ImportScroll ref="scroll" />
     <ConfirmDialog ref="replaceDialog" title="Update this character?" action="Update">
       Hit points, stats, spells, items and texts will be replaced by the ones in the sheet. Your journal, people,
       companions, notes and feature counters are kept.

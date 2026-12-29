@@ -5,6 +5,10 @@ export interface Die {
   dropped?: boolean
 }
 
+/** A d20 that counted shows a 20. */
+export const isNatural20 = (dice: Die[]) =>
+  dice.some((d) => d.sides === 20 && d.value === 20 && !d.dropped)
+
 export const rollDie = (sides: number, random = Math.random): Die => ({
   sides,
   value: Math.floor(random() * sides) + 1,

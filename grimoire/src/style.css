@@ -242,6 +242,42 @@
       width: 4.3rem;
     }
   }
+  /* The illuminations grow when a page opens: down the margin, up a staff, along a branch from its root on the right */
+  @media (prefers-reduced-motion: no-preference) {
+    .margin-vine::before {
+      animation: grow-down 1.3s cubic-bezier(0.3, 0, 0.4, 1) backwards;
+    }
+    .grow-up {
+      animation: grow-up 1.3s 0.4s cubic-bezier(0.3, 0, 0.4, 1) backwards;
+    }
+    .grow-branch {
+      animation: grow-branch 1.9s 0.4s cubic-bezier(0.3, 0, 0.5, 1) backwards;
+    }
+  }
+  @keyframes grow-down {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes grow-up {
+    from {
+      clip-path: inset(100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes grow-branch {
+    from {
+      clip-path: circle(0 at 100% 57%);
+    }
+    to {
+      clip-path: circle(135% at 100% 57%);
+    }
+  }
   /* Brocade ribbon between two gilt rods */
   .band {
     --rod: linear-gradient(#5a3a10, #f3cf72 35%, #b67f2a 60%, #3a2307);
@@ -349,11 +385,6 @@
       url('@/assets/carved/parchment.webp') 9rem 5rem / 32rem;
     @media (width >= 80rem) {
       padding: 1rem 1.2rem 1rem 7rem;
-      background:
-        url('@/assets/illuminations/staff.webp') 0.1rem calc(100% - 0.6rem) / auto 19rem no-repeat,
-        radial-gradient(ellipse at 50% 40%, rgb(255 240 200 / 0.28), transparent 60%),
-        linear-gradient(transparent 60%, rgb(70 40 12 / 0.3)),
-        url('@/assets/carved/parchment.webp') 9rem 5rem / 32rem;
     }
   }
   .figures > div {
