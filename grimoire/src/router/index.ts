@@ -14,6 +14,7 @@ const router = createRouter({
       name: 'compendium',
       component: () => import('@/views/CompendiumView.vue'),
     },
+    { path: '/dice', name: 'dice', component: () => import('@/views/DiceView.vue') },
   ],
 })
 

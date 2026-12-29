@@ -30,7 +30,13 @@ export const useRollStore = defineStore('rolls', () => {
   /** Rolls the dice in a text such as "1d8 + 3 radiant". */
   function dice(label: string, text: string) {
     const rolled = rollText(text)
-    if (rolled) push({ label, dice: rolled.dice, mod: rolled.mod, total: rolled.total, check: false })
+    if (rolled)
+      push({ label, dice: rolled.dice, mod: rolled.mod, total: rolled.total, check: false })
+  }
+
+  /** Records dice that were thrown on the 3D table. */
+  function thrown(label: string, dice: Die[], mod: number) {
+    push({ label, dice, mod, total: dice.reduce((sum, d) => sum + d.value, mod), check: false })
   }
 
   /** Adds the second d20 to the latest check and keeps the better or the worse one. */
@@ -39,13 +45,23 @@ export const useRollStore = defineStore('rolls', () => {
     const first = latest?.dice[0]
     if (!latest?.check || latest.mode || !first) return
     const second = rollDie(20)
-    const keepFirst = mode === 'Advantage' ? first.value >= second.value : first.value <= second.value
-    const dice = [{ ...first, dropped: !keepFirst }, { ...second, dropped: keepFirst }]
+    const keepFirst =
+      mode === 'Advantage' ? first.value >= second.value : first.value <= second.value
+    const dice = [
+      { ...first, dropped: !keepFirst },
+      { ...second, dropped: keepFirst },
+    ]
     history.value = [
-      { ...latest, id: nextId++, mode, dice, total: (keepFirst ? first : second).value + latest.mod },
+      {
+        ...latest,
+        id: nextId++,
+        mode,
+        dice,
+        total: (keepFirst ? first : second).value + latest.mod,
+      },
       ...rest,
     ]
   }
 
-  return { history, check, dice, secondDie }
+  return { history, check, dice, thrown, secondDie }
 })

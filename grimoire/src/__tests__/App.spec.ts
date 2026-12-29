@@ -7,11 +7,12 @@ describe('App', () => {
   it.each([
     ['/character/grog', 'Characters'],
     ['/compendium/spells/fireball', 'Compendium'],
+    ['/dice', 'Dice'],
   ])('on %s marks %s as the current page', async (path, label) => {
     const page = { template: '<p>page</p>' }
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: ['/', '/character/:id', '/compendium/:kind?/:id?', '/photos'].map((path) => ({ path, component: page })),
+      routes: ['/', '/character/:id', '/compendium/:kind?/:id?', '/dice'].map((path) => ({ path, component: page })),
     })
     await router.push(path)
     const wrapper = mount(App, { global: { plugins: [router] } })

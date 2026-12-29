@@ -5,7 +5,7 @@ import logo from '@/assets/logo.svg'
 const LINKS = [
   { label: 'Characters', href: '/' },
   { label: 'Compendium', href: '/compendium' },
-  { label: 'Dice', href: '/photos' },
+  { label: 'Dice', href: '/dice' },
 ]
 
 const route = useRoute()
