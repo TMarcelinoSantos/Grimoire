@@ -9,7 +9,6 @@ import IvyGrowth from '@/components/IvyGrowth.vue'
 import CombatTab from '@/components/character/CombatTab.vue'
 import CompanionsTab from '@/components/character/CompanionsTab.vue'
 import ConditionsTab from '@/components/character/ConditionsTab.vue'
-import DiceTab from '@/components/character/DiceTab.vue'
 import FeaturesTab from '@/components/character/FeaturesTab.vue'
 import InventoryTab from '@/components/character/InventoryTab.vue'
 import JournalTab from '@/components/character/JournalTab.vue'
@@ -36,7 +35,6 @@ const TABS = {
   Journal: JournalTab,
   People: PeopleTab,
   Story: StoryTab,
-  Dice: DiceTab,
 }
 
 const route = useRoute()
