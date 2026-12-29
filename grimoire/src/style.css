@@ -125,3 +125,80 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .chip {
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: rgb(255 255 255 / 0.04);
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8rem;
+    color: rgb(255 255 255 / 0.8);
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .chip:hover {
+    border-color: rgb(255 255 255 / 0.35);
+    color: #fff;
+  }
+  .chip.chip-on {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.03);
+    padding: 0.35rem 0;
+    line-height: 1.2;
+  }
+  .tile-label {
+    font-size: 10px;
+    color: rgb(255 255 255 / 0.5);
+  }
+  .tile-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+  }
+  .chip:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .panel {
+    border-radius: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+    padding: 1rem;
+  }
+  .field {
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.6rem;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: rgb(255 255 255 / 0.05);
+    padding: 0.4rem 0.65rem;
+    font-size: 0.875rem;
+    color: #fff;
+  }
+  /* No up/down arrows in number fields */
+  .field[type='number'] {
+    appearance: textfield;
+  }
+  .field::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  .field:focus {
+    outline: none;
+    border-color: rgb(255 255 255 / 0.5);
+  }
+  .field option {
+    background: #18181b;
+  }
+}

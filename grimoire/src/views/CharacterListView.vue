@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ChromaGrid, { type ChromaItem } from '@/components/ChromaGrid/ChromaGrid.vue'
 import SpecularButton from '@/components/SpecularButton/SpecularButton.vue'
 
@@ -8,6 +10,7 @@ import { storeToRefs } from 'pinia'
 import { ABILITY_KEYS, type Character, type CharacterClass } from '@/data/characters'
 import { parseSheet } from '@/lib/parseSheet'
 import { readPdfFields } from '@/lib/readPdf'
+import { fmt, mod } from '@/lib/rules'
 import { useCharacterStore } from '@/stores/characters'
 
 const store = useCharacterStore()
@@ -77,10 +80,8 @@ function onSelect(_item: ChromaItem, index: number) {
   if (c) selectedId.value = c.id
 }
 
-const mod = (score: number) => Math.floor((score - 10) / 2)
-const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
-
 // ---------- buttons ----------
+const replaceDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const status = ref('')
 
@@ -97,6 +98,11 @@ async function onFile(event: Event) {
   status.value = `Reading “${file.name}”…`
   try {
     const character = parseSheet(await readPdfFields(file))
+    const exists = characters.value.some((c) => c.id === character.id)
+    if (exists && !(await replaceDialog.value?.ask())) {
+      status.value = 'Import cancelled.'
+      return
+    }
     await store.save(character)
     clearFilters()
     selectedId.value = character.id
@@ -106,10 +112,9 @@ async function onFile(event: Event) {
   }
 }
 
-// shortcut: there is no sheet page yet; point this at the sheet route once it exists.
-const sheetStatus = ref('')
+const router = useRouter()
 function openSheet() {
-  sheetStatus.value = 'Character sheets are coming soon.'
+  router.push({ name: 'character', params: { id: selectedId.value } })
 }
 </script>
 
@@ -277,55 +282,19 @@ function openSheet() {
               </p>
 
               <SpecularButton size="md" v-bind="specular" class="w-full" @click="openSheet">Open sheet</SpecularButton>
-              <p v-if="sheetStatus" class="text-center text-xs text-white/60" role="status">{{ sheetStatus }}</p>
             </div>
           </Transition>
         </aside>
       </div>
     </div>
+
+    <ConfirmDialog ref="replaceDialog" title="Replace this character?" action="Replace">
+      You already have this character. Importing the sheet again deletes the changes you made in the app.
+    </ConfirmDialog>
   </section>
 </template>
 
 <style scoped>
-.chip {
-  border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  background: rgb(255 255 255 / 0.04);
-  padding: 0.35rem 0.85rem;
-  font-size: 0.8rem;
-  color: rgb(255 255 255 / 0.8);
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
-}
-.chip:hover {
-  border-color: rgb(255 255 255 / 0.35);
-  color: #fff;
-}
-.chip.chip-on {
-  background: #fff;
-  border-color: #fff;
-  color: #000;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  border-radius: 0.75rem;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.03);
-  padding: 0.35rem 0;
-  line-height: 1.2;
-}
-.tile-label {
-  font-size: 10px;
-  color: rgb(255 255 255 / 0.5);
-}
-.tile-value {
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-.scroll-area {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
-}
 .preview-enter-active,
 .preview-leave-active {
   transition: opacity 0.2s ease, transform 0.2s ease;
