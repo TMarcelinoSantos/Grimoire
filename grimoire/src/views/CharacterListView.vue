@@ -224,7 +224,8 @@ function openSheet() {
       <aside class="leaf-lapis flex flex-col p-5 lg:min-h-0" aria-live="polite">
         <Transition name="preview" mode="out-in">
           <div v-if="selected" :key="selected.id" class="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
-            <div class="arch relative mx-auto aspect-[34/31] h-64 lg:h-auto lg:max-h-80 lg:min-h-40 lg:flex-1">
+            <!-- Taller than this, the arch would be wider than the panel -->
+            <div class="arch relative mx-auto aspect-[34/31] w-full max-w-[17.5rem] lg:w-auto lg:max-w-none lg:max-h-[17.75rem] lg:min-h-40 lg:flex-1">
               <CharacterPicture :character="selected" class="group absolute inset-x-[24.4%] top-[9%] bottom-0">
                 <span v-if="selected.picture" class="alcove"><img :src="selected.picture" alt="" /></span>
                 <img
