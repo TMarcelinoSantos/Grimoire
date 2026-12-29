@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
+    "app": "vite build && vite preview --open",
     "test:unit": "vitest",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
@@ -17,6 +18,8 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/grenze": "^6.0.1",
+    "@fontsource/grenze-gotisch": "^6.0.1",
     "@hugeicons/core-free-icons": "^4.3.3",
     "@hugeicons/vue": "^1.0.8",
     "@lucide/vue": "^1.84.0",

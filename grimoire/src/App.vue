@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import logo from '@/assets/logo.svg'
 
@@ -13,6 +14,15 @@ const isActive = (href: string) =>
   href === '/'
     ? route.path === '/' || route.path.startsWith('/character')
     : route.path.startsWith(href)
+
+/** Chrome and Edge offer this when the app can be installed and is not yet. */
+type InstallPrompt = Event & { prompt: () => Promise<void> }
+const installer = ref<InstallPrompt>()
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault()
+  installer.value = event as InstallPrompt
+})
+window.addEventListener('appinstalled', () => (installer.value = undefined))
 </script>
 
 <template>
@@ -39,7 +49,9 @@ const isActive = (href: string) =>
           {{ link.label }}
         </RouterLink>
       </nav>
-      <span class="w-28 max-sm:hidden" />
+      <span class="w-28 text-right max-sm:hidden">
+        <button v-if="installer" type="button" class="btn" @click="installer.prompt()">Install app</button>
+      </span>
     </header>
 
     <main class="flex flex-1 flex-col">

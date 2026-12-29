@@ -35,6 +35,14 @@ npm install
 npm run dev
 ```
 
+### Install as an App on This Computer
+
+```sh
+npm run app
+```
+
+Press "Install app" at the top right (Chrome or Edge). After that the app opens from the Start menu, without a network, and this command can be stopped. To update the installed app, run the command again, open the app, close it and open it once more. Characters are kept per address, so the installed app (`localhost:4747`) does not share them with `npm run dev`.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh
