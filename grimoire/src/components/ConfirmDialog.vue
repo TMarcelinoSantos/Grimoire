@@ -22,15 +22,15 @@ defineExpose({ ask })
     ref="dialog"
     closedby="any"
     aria-labelledby="confirm-title"
-    class="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-white/15 bg-zinc-900/95 text-white shadow-2xl shadow-black backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+    class="codex fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-3rem))] overflow-visible text-ink backdrop:bg-black/75"
     @close="answer(dialog?.returnValue === 'yes')"
   >
-    <form method="dialog" class="p-6">
-      <h2 id="confirm-title" class="text-lg font-medium">{{ title }}</h2>
-      <p class="mt-2 text-sm text-white/70"><slot /></p>
-      <div class="mt-6 flex justify-end gap-2">
-        <button class="chip" value="no">Cancel</button>
-        <button class="chip chip-on" value="yes">{{ action }}</button>
+    <form method="dialog" class="parchment px-6 py-5">
+      <h2 id="confirm-title" class="rubric">{{ title }}</h2>
+      <p class="mt-2 text-lg leading-snug"><slot /></p>
+      <div class="mt-5 flex justify-end gap-3">
+        <button class="btn" value="no">Cancel</button>
+        <button class="btn btn-seal" value="yes">{{ action }}</button>
       </div>
     </form>
   </dialog>

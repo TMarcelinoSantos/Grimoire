@@ -15,6 +15,8 @@ export interface Character {
   feature: string
   accent: string
   portrait: string
+  /** The player's own picture, as a data URL. */
+  picture?: string
   subclass: string
   background: string
   alignment: string
@@ -28,19 +30,70 @@ export interface Character {
   inventory: Item[]
   coins: Record<(typeof COIN_KEYS)[number], number>
   proficiencies: string
+  /** The features exactly as imported; the app shows and edits `featureList`. */
   features: string
+  featureList: Feature[]
   story: Record<StoryKey, string>
+  /** SRD condition names. Exhaustion has levels, so it is kept apart. */
+  conditions: string[]
+  exhaustion: number
+  /** The spell being concentrated on, or empty. */
+  concentration: string
+  companions: Companion[]
+  journal: JournalEntry[]
+  quests: Quest[]
+  people: Person[]
+}
+
+export interface Feature {
+  name: string
+  text: string
+  /** Uses between rests; 0 when it can be used freely. */
+  max: number
+  used: number
+  reset: 'short' | 'long'
+}
+
+export interface Companion {
+  name: string
+  kind: string
+  hp: { cur: number; max: number }
+  ac: number
+  speed: string
+  notes: string
+}
+
+export interface JournalEntry {
+  name: string
+  /** ISO date, or empty. */
+  date: string
+  text: string
+}
+
+export interface Quest {
+  name: string
+  done: boolean
+}
+
+export const PERSON_KINDS = ['Person', 'Faction', 'Place'] as const
+export interface Person {
+  name: string
+  kind: (typeof PERSON_KINDS)[number]
+  notes: string
 }
 
 export interface Attack {
   name: string
   bonus: string
   damage: string
+  range?: string
+  notes?: string
 }
 
 export interface Spell {
   name: string
   level: number
+  notes?: string
 }
 
 export interface Item {
@@ -155,5 +208,13 @@ export const blankDetails = () => ({
   coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
   proficiencies: '',
   features: '',
+  featureList: [] as Feature[],
+  conditions: [] as string[],
+  exhaustion: 0,
+  concentration: '',
+  companions: [] as Companion[],
+  journal: [] as JournalEntry[],
+  quests: [] as Quest[],
+  people: [] as Person[],
   story: Object.fromEntries(Object.keys(STORY_FIELDS).map((k) => [k, ''])) as Record<StoryKey, string>,
 })

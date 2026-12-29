@@ -2,26 +2,44 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import CharacterPicture from '@/components/CharacterPicture.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import IlluminatedInitial from '@/components/IlluminatedInitial.vue'
 import CombatTab from '@/components/character/CombatTab.vue'
+import CompanionsTab from '@/components/character/CompanionsTab.vue'
+import ConditionsTab from '@/components/character/ConditionsTab.vue'
+import DiceTab from '@/components/character/DiceTab.vue'
+import FeaturesTab from '@/components/character/FeaturesTab.vue'
 import InventoryTab from '@/components/character/InventoryTab.vue'
+import JournalTab from '@/components/character/JournalTab.vue'
 import OverviewTab from '@/components/character/OverviewTab.vue'
+import PeopleTab from '@/components/character/PeopleTab.vue'
+import RollToast from '@/components/character/RollToast.vue'
 import SpellsTab from '@/components/character/SpellsTab.vue'
 import StoryTab from '@/components/character/StoryTab.vue'
 import { ABILITY_KEYS } from '@/data/characters'
-import { addTemp, damage, fmt, heal, mod, passiveWisdom } from '@/lib/rules'
+import { medal, shield } from '@/lib/art'
+import { addTemp, damage, fmt, heal, longRest, mod, passiveWisdom, shortRest } from '@/lib/rules'
 import { useCharacterStore } from '@/stores/characters'
+import { useRollStore } from '@/stores/rolls'
 
 const TABS = {
   Overview: OverviewTab,
+  Features: FeaturesTab,
   Combat: CombatTab,
   Spells: SpellsTab,
+  Conditions: ConditionsTab,
   Inventory: InventoryTab,
+  Companions: CompanionsTab,
+  Journal: JournalTab,
+  People: PeopleTab,
   Story: StoryTab,
+  Dice: DiceTab,
 }
 
 const route = useRoute()
 const store = useCharacterStore()
+const rolls = useRollStore()
 const { characters, saveError } = storeToRefs(store)
 
 const status = ref('Loading…')
@@ -32,6 +50,17 @@ store
 
 const character = computed(() => characters.value.find((c) => c.id === route.params.id))
 const tab = ref<keyof typeof TABS>('Overview')
+
+/** What is affecting the character, shown on the ribbon under every tab. */
+const effects = computed(() => {
+  const c = character.value
+  if (!c) return []
+  return [
+    c.concentration && `Concentrating on ${c.concentration}`,
+    ...c.conditions,
+    c.exhaustion && `Exhaustion ${c.exhaustion}`,
+  ].filter(Boolean)
+})
 
 // ---------- hit points ----------
 const amount = ref<number | ''>('')
@@ -44,7 +73,7 @@ function changeHp(apply: typeof damage) {
   amount.value = ''
 }
 
-const DEATH_SAVES = { successes: '#4ade80', failures: '#f87171' }
+const DEATH_SAVES = { successes: 'gem-green', failures: 'gem-red' }
 
 /** Marks up to the nth circle; pressing the last marked one clears it. */
 function markDeathSave(kind: keyof typeof DEATH_SAVES, n: number) {
@@ -55,141 +84,172 @@ function markDeathSave(kind: keyof typeof DEATH_SAVES, n: number) {
   })
 }
 
-const restDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
-async function longRest() {
+const shortDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+const longDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+async function rest(dialog: typeof longDialog.value, apply: typeof longRest) {
   if (!character.value) return
   const { id } = character.value
-  if (!(await restDialog.value?.ask())) return
-  store.update(id, (c) => {
-    c.hp = { ...c.hp, cur: c.hp.max, temp: 0, deathSaves: undefined }
-    for (const slot of c.slots) slot.used = 0
-  })
+  if (await dialog?.ask()) store.update(id, apply)
 }
 </script>
 
 <template>
   <!-- On large screens the page is one screen tall and only the open tab scrolls. -->
-  <section class="mx-auto flex w-full max-w-7xl flex-col px-3 pt-32 sm:px-6 pb-16 lg:h-[max(100vh,56rem)] lg:pb-8">
+  <section
+    class="mx-auto flex w-full max-w-[98rem] flex-col px-2 pt-16 pb-3.5 sm:px-6 lg:h-[calc(max(100dvh,900px)-3rem)]"
+  >
+    <p v-if="saveError" class="mb-6 text-center text-lg text-[#ff9c8c]" role="alert">{{ saveError }}</p>
+
+    <div v-if="!character" class="codex codex-crowned">
+      <p class="parchment py-20 text-center text-xl" role="status">{{ status }}</p>
+    </div>
+
     <div
-      class="flex flex-col gap-6 rounded-3xl border border-white/10 bg-white/[0.04] p-3 shadow-2xl sm:p-6 shadow-black/50 backdrop-blur-md lg:min-h-0 lg:flex-1"
+      v-else
+      class="codex codex-crowned grid grid-cols-[minmax(0,1fr)] gap-y-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[20.5rem_2.1rem_minmax(0,1fr)]"
     >
-      <p v-if="saveError" class="text-sm text-red-300" role="alert">{{ saveError }}</p>
-      <p v-if="!character" class="py-20 text-center text-white/60" role="status">{{ status }}</p>
-
-      <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <!-- Always visible: who the character is, hit points and core stats -->
-        <aside class="panel flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto scroll-area">
-          <img
-            :src="character.portrait"
-            alt=""
-            class="h-18 w-full shrink-0 rounded-xl object-cover"
-            :style="{ boxShadow: `0 0 0 1px ${character.accent}55` }"
-          />
-          <div>
-            <h1 class="text-xl leading-tight font-medium">{{ character.name }}</h1>
-            <p class="mt-1 text-sm text-white/60">Level {{ character.level }} {{ character.race }} {{ character.cls }}</p>
-            <p v-if="character.subclass" class="text-sm text-white/60">{{ character.subclass }}</p>
+      <!-- Always visible: who the character is, hit points and core stats -->
+      <aside class="leaf-lapis scroll-area flex flex-col gap-2 px-4 py-3 lg:min-h-0 lg:overflow-y-auto">
+        <div class="flex items-center gap-3">
+          <CharacterPicture :character="character" class="group relative size-20 shrink-0">
+            <img v-if="character.picture" :src="character.picture" alt="" class="picture size-full" />
+            <template v-else>
+              <IlluminatedInitial :text="character.name" class="size-full" />
+              <span class="btn absolute -right-1.5 -bottom-1.5 px-1 py-0 group-hover:brightness-130">+</span>
+            </template>
+          </CharacterPicture>
+          <div class="min-w-0 flex-1">
+            <h1 class="font-gothic text-3xl leading-[0.95] font-semibold gilt">{{ character.name }}</h1>
+            <p class="mt-1 leading-tight italic">
+              Level {{ character.level }} {{ character.race }} {{ character.cls }}
+              <template v-if="character.subclass"><br />{{ character.subclass }}</template>
+            </p>
           </div>
+          <img :src="shield(character.cls)" alt="" class="h-14 shrink-0" />
+        </div>
 
-          <div>
-            <div class="flex flex-wrap items-baseline justify-center gap-x-4 leading-none">
-              <p v-if="character.hp.temp" class="text-sky-400">
-                <span class="text-2xl font-bold">+{{ character.hp.temp }}</span> <span class="text-xs">temp</span>
-              </p>
-              <p>
-                <span class="text-4xl font-bold text-red-500">{{ character.hp.cur }}</span>
-                <span class="text-white/60"> / {{ character.hp.max }} HP</span>
-              </p>
-            </div>
-            <!-- Temporary hit points extend the bar, so both parts keep the same scale. -->
-            <div class="mt-1.5 mb-2 flex h-1.5 overflow-hidden rounded-xs bg-white/10" :class="{ 'gap-1': character.hp.temp }">
-              <div
-                v-for="(value, color) in { 'bg-sky-400': character.hp.temp ?? 0, 'bg-red-500': character.hp.cur }"
-                :key="color"
-                class="h-full transition-[width] duration-500"
-                :class="color"
-                :style="{ width: `${(value / (character.hp.max + (character.hp.temp ?? 0))) * 100}%` }"
-              />
-            </div>
-            <input
-              v-model.number="amount"
-              type="number"
-              min="1"
-              class="field text-center"
-              placeholder="Amount"
-              aria-label="Hit points to change"
+        <div>
+          <div class="flex flex-wrap items-baseline justify-center gap-x-4 leading-none">
+            <p v-if="character.hp.temp" class="text-[#8fbdf0]">
+              <span class="text-3xl font-semibold">+{{ character.hp.temp }}</span> temp
+            </p>
+            <p class="text-lg">
+              <span class="text-5xl font-semibold text-[#ea6a58]">{{ character.hp.cur }}</span> / {{ character.hp.max }} HP
+            </p>
+          </div>
+          <!-- Temporary hit points extend the bar, so both parts keep the same scale. -->
+          <div
+            class="trough mt-1.5 mb-2"
+            :class="{ 'gap-1': character.hp.temp }"
+          >
+            <div
+              v-for="(value, color) in {
+                '#3f7fd0': character.hp.temp ?? 0,
+                '#b3261c': character.hp.cur,
+              }"
+              :key="color"
+              class="glass"
+              :style="{ '--glass': color, width: `${(value / (character.hp.max + (character.hp.temp ?? 0))) * 100}%` }"
             />
-            <div class="mt-2 grid grid-cols-3 gap-1.5">
-              <button type="button" class="chip px-0" :disabled="!points" @click="changeHp(damage)">Damage</button>
-              <button type="button" class="chip px-0" :disabled="!points" @click="changeHp(heal)">Heal</button>
-              <button type="button" class="chip px-0" :disabled="!points" @click="changeHp(addTemp)">Temp HP</button>
-            </div>
           </div>
-
-          <div class="grid grid-cols-3 gap-1.5 text-center">
-            <div class="tile"><span class="tile-label">AC</span><span class="tile-value">{{ character.ac }}</span></div>
-            <div class="tile"><span class="tile-label">Initiative</span><span class="tile-value">{{ fmt(mod(character.abilities.dex)) }}</span></div>
-            <div class="tile"><span class="tile-label">Speed</span><span class="tile-value">{{ character.speed }}</span></div>
-            <div v-for="key in ABILITY_KEYS" :key="key" class="tile">
-              <span class="tile-label uppercase">{{ key }}</span>
-              <span class="tile-value">{{ fmt(mod(character.abilities[key])) }}</span>
-              <span class="text-[10px] text-white/50">{{ character.abilities[key] }}</span>
-            </div>
-            <div class="tile col-span-3 flex-row items-center justify-between px-3">
-              <span class="tile-label">Passive Wisdom (Perception)</span>
-              <span class="tile-value">{{ passiveWisdom(character) }}</span>
-            </div>
+          <input
+            v-model.number="amount"
+            type="number"
+            min="1"
+            class="field text-center"
+            placeholder="Amount"
+            aria-label="Hit points to change"
+          />
+          <div class="mt-2 grid grid-cols-3 gap-1.5">
+            <button type="button" class="btn px-0" :disabled="!points" @click="changeHp(damage)">Damage</button>
+            <button type="button" class="btn px-0" :disabled="!points" @click="changeHp(heal)">Heal</button>
+            <button type="button" class="btn px-0" :disabled="!points" @click="changeHp(addTemp)">Temp HP</button>
           </div>
+        </div>
 
-          <div>
-            <h2 class="mb-1.5 text-sm font-medium">Death saves</h2>
-            <div v-for="(color, kind) in DEATH_SAVES" :key="kind" class="flex items-center gap-1">
-              <span class="flex-1 text-xs text-white/60 capitalize">{{ kind }}</span>
-              <button
-                v-for="n in 3"
-                :key="n"
-                type="button"
-                class="p-1"
-                :aria-label="`${kind} ${n} of 3`"
-                :aria-pressed="(character.hp.deathSaves?.[kind] ?? 0) >= n"
-                @click="markDeathSave(kind, n)"
-              >
-                <span
-                  class="block size-4 rounded-full border"
-                  :style="{
-                    borderColor: color,
-                    background: (character.hp.deathSaves?.[kind] ?? 0) >= n ? color : 'transparent',
-                  }"
-                />
-              </button>
-            </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <div class="tile"><span class="tile-label">Armour</span><span class="tile-value">{{ character.ac }}</span></div>
+          <button type="button" class="tile" @click="rolls.check('Initiative', mod(character.abilities.dex))">
+            <span class="tile-label">Initiative</span><span class="tile-value">{{ fmt(mod(character.abilities.dex)) }}</span>
+          </button>
+          <div class="tile"><span class="tile-label">Speed</span><span class="tile-value">{{ character.speed }}</span></div>
+          <button
+            v-for="key in ABILITY_KEYS"
+            :key="key"
+            type="button"
+            class="tile"
+            @click="rolls.check(`${key.toUpperCase()} check`, mod(character.abilities[key]))"
+          >
+            <span class="tile-label capitalize">{{ key }}</span>
+            <span class="tile-value">{{ fmt(mod(character.abilities[key])) }}</span>
+            <span class="tile-label">{{ character.abilities[key] }}</span>
+          </button>
+          <div class="tile col-span-3 flex-row justify-between px-3">
+            <span>Passive Wisdom (Perception)</span>
+            <span class="tile-value">{{ passiveWisdom(character) }}</span>
           </div>
+        </div>
 
-          <button type="button" class="chip mt-auto" @click="longRest">Long rest</button>
-        </aside>
-
-        <div class="panel flex flex-col gap-5 lg:min-h-0">
-          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Character sections">
+        <div>
+          <h2 class="font-gothic text-xl leading-tight gilt">Death saves</h2>
+          <div class="grid grid-cols-2 gap-x-4">
+          <div v-for="(gem, kind) in DEATH_SAVES" :key="kind" >
+            <span class="capitalize">{{ kind }}</span>
+            <span class="flex">
             <button
-              v-for="(_, name) in TABS"
-              :id="`tab-${name}`"
-              :key="name"
+              v-for="n in 3"
+              :key="n"
               type="button"
-              role="tab"
-              class="chip"
-              :class="{ 'chip-on': tab === name }"
-              :aria-selected="tab === name"
-              aria-controls="tab-panel"
-              @click="tab = name"
+              class="pr-1.5"
+              :aria-label="`${kind} ${n} of 3`"
+              :aria-pressed="(character.hp.deathSaves?.[kind] ?? 0) >= n"
+              @click="markDeathSave(kind, n)"
             >
-              {{ name }}
+              <span
+                class="bezant"
+                :class="[gem, { 'bezant-on': (character.hp.deathSaves?.[kind] ?? 0) >= n }]"
+              />
             </button>
+            </span>
           </div>
+          </div>
+        </div>
+
+        <div class="mt-auto grid grid-cols-2 gap-2">
+          <button type="button" class="btn btn-seal px-0 text-xl" @click="rest(shortDialog, shortRest)">Short rest</button>
+          <button type="button" class="btn btn-seal px-0 text-xl" @click="rest(longDialog, longRest)">Long rest</button>
+        </div>
+      </aside>
+
+      <div class="column z-10 max-lg:hidden" />
+
+      <div class="flex flex-col lg:min-h-0">
+        <div class="arcade scroll-area flex shrink-0 overflow-x-auto" role="tablist" aria-label="Character sections">
+          <button
+            v-for="(_, name) in TABS"
+            :id="`tab-${name}`"
+            :key="name"
+            type="button"
+            role="tab"
+            class="niche"
+            :class="{ 'niche-on': tab === name }"
+            :aria-selected="tab === name"
+            aria-controls="tab-panel"
+            @click="tab = name"
+          >
+            <span><img :src="medal(name)" alt="" /></span>
+            <span>{{ name }}</span>
+          </button>
+        </div>
+        <div class="band z-10 min-h-6 shrink-0 px-4 text-center text-lg font-semibold" :class="{ 'py-1.5': effects.length }">
+          {{ effects.join(' · ') }}
+        </div>
+        <div class="parchment margin-vine flex flex-col pr-2 lg:min-h-0 lg:flex-1">
           <div
             id="tab-panel"
             role="tabpanel"
             :aria-labelledby="`tab-${tab}`"
-            class="scroll-area lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3"
+            class="scroll-area py-5 pr-3 text-lg lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
           >
             <component :is="TABS[tab]" :character="character" />
           </div>
@@ -197,8 +257,14 @@ async function longRest() {
       </div>
     </div>
 
-    <ConfirmDialog ref="restDialog" title="Take a long rest?" action="Long rest">
-      This restores all hit points and spell slots, and clears temporary hit points and death saves.
+    <RollToast />
+    <ConfirmDialog ref="shortDialog" title="Take a short rest?" action="Short rest">
+      This restores the features that come back after a short rest, and a Warlock's spell slots. To spend hit dice, roll
+      them and use Heal.
+    </ConfirmDialog>
+    <ConfirmDialog ref="longDialog" title="Take a long rest?" action="Long rest">
+      This restores all hit points, spell slots and features, removes one level of exhaustion, and clears temporary hit
+      points, death saves and concentration.
     </ConfirmDialog>
   </section>
 </template>

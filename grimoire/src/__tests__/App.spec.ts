@@ -1,11 +1,20 @@
 import { describe, it, expect } from 'vitest'
-
 import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
 
 describe('App', () => {
-  it('mounts renders properly', () => {
-    const wrapper = mount(App)
-    expect(wrapper.text()).toContain('You did it!')
+  it.each([
+    ['/character/grog', 'Characters'],
+    ['/compendium/spells/fireball', 'Compendium'],
+  ])('on %s marks %s as the current page', async (path, label) => {
+    const page = { template: '<p>page</p>' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: ['/', '/character/:id', '/compendium/:kind?/:id?', '/photos'].map((path) => ({ path, component: page })),
+    })
+    await router.push(path)
+    const wrapper = mount(App, { global: { plugins: [router] } })
+    expect(wrapper.find('nav [aria-current="page"]').text()).toBe(label)
   })
 })

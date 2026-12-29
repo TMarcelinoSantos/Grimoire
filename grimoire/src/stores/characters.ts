@@ -2,6 +2,7 @@ import { ref, toRaw } from 'vue'
 import { defineStore } from 'pinia'
 import Dexie, { type Table } from 'dexie'
 import { blankDetails, type Character } from '@/data/characters'
+import { parseFeatures } from '@/lib/parseFeatures'
 
 const db = new Dexie('grimoire') as Dexie & { characters: Table<Character, string> }
 db.version(1).stores({ characters: 'id' })
@@ -11,12 +12,22 @@ export const useCharacterStore = defineStore('characters', () => {
   const saveError = ref('')
 
   async function load() {
-    characters.value = (await db.characters.toArray()).map((c) => ({ ...blankDetails(), ...c }))
+    characters.value = (await db.characters.toArray()).map((c) => ({
+      ...blankDetails(),
+      ...c,
+      // Characters saved before features became a list still have them as one text.
+      featureList: c.featureList ?? parseFeatures(c.features),
+    }))
   }
 
   async function save(character: Character) {
     await db.characters.put(character)
     await load()
+  }
+
+  async function remove(id: string) {
+    await db.characters.delete(id)
+    characters.value = characters.value.filter((c) => c.id !== id)
   }
 
   /** Edits one character: the screen updates at once, then the change is saved. */
@@ -34,5 +45,5 @@ export const useCharacterStore = defineStore('characters', () => {
     }
   }
 
-  return { characters, saveError, load, save, update }
+  return { characters, saveError, load, save, update, remove }
 })

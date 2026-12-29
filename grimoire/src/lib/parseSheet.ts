@@ -1,7 +1,8 @@
 import {
-  ABILITY_KEYS, CLASS_ACCENT, COIN_KEYS, SKILLS, STORY_FIELDS, classDetails,
+  ABILITY_KEYS, CLASS_ACCENT, COIN_KEYS, SKILLS, STORY_FIELDS, blankDetails, classDetails,
   type Abilities, type Character, type CharacterClass, type Item, type Spell, type StoryKey,
 } from '@/data/characters'
+import { parseFeatures } from '@/lib/parseFeatures'
 
 /** Turns this template's raw fields into a Character. Throws a readable message instead of guessing. */
 export function parseSheet(f: Record<string, string>): Character {
@@ -32,6 +33,7 @@ export function parseSheet(f: Record<string, string>): Character {
     // This template keeps the score in "str-mod" and the modifier in "str".
     abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, num(`${k}-mod`)])) as Abilities,
     ...classDetails(cls as CharacterClass),
+    ...blankDetails(),
     subclass: subclass ?? '',
     background: f['background'] ?? '',
     alignment: f['alignment'] ?? '',
@@ -55,6 +57,7 @@ export function parseSheet(f: Record<string, string>): Character {
     coins: Object.fromEntries(COIN_KEYS.map((k) => [k, parseInt(f[k] ?? '') || 0])) as Character['coins'],
     proficiencies: f['other-profs'] ?? '',
     features: f['features-and-traits-2'] ?? '',
+    featureList: parseFeatures(f['features-and-traits-2']),
     story: Object.fromEntries(Object.keys(STORY_FIELDS).map((k) => [k, f[k] ?? ''])) as Record<StoryKey, string>,
   }
 }

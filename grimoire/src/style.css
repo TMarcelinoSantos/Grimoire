@@ -1,10 +1,21 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Grenze:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Grenze+Gotisch:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Manuscript pigments */
+@theme {
+  --font-sans: 'Grenze', 'Palatino Linotype', Georgia, serif;
+  --font-gothic: 'Grenze Gotisch', 'Grenze', Georgia, serif;
+  --color-ink: #2a1a0d;
+  --color-vellum: #ece0c0;
+  --color-gold: #e0b84f;
+  --color-madder: #8f211b;
+  --color-lapis: #21407f;
+}
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -121,70 +132,374 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    font-size: 17px;
+  }
   body {
-    @apply bg-background text-foreground;
+    background: #0d0a07;
+    color: var(--color-vellum);
+    font-variant-numeric: lining-nums;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .chip {
-    border-radius: 9999px;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    background: rgb(255 255 255 / 0.04);
-    padding: 0.35rem 0.85rem;
-    font-size: 0.8rem;
-    color: rgb(255 255 255 / 0.8);
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  /* Every texture below is a render of carved, gilded or painted geometry, lit from the upper left. */
+
+  /* ---------- The codex: a carved oak frame under gilt cresting ---------- */
+  .codex {
+    --frame: 1.35rem;
+    position: relative;
+    border: var(--frame) solid transparent;
+    border-image: url('@/assets/carved/frame.webp') 100 / calc(var(--frame) * 1.25) round;
+    padding: calc(var(--frame) * 0.26);
+    background:
+      linear-gradient(rgb(20 9 2 / 0.45), rgb(20 9 2 / 0.72)),
+      url('@/assets/carved/board.webp') center / cover;
+    filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.85));
+    @media (width >= 40rem) {
+      --frame: 1.8rem;
+    }
   }
-  .chip:hover {
-    border-color: rgb(255 255 255 / 0.35);
-    color: #fff;
+  .codex::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--frame) * -1 - 1.75rem) calc(var(--frame) * -0.9) auto;
+    height: 2.2rem;
+    background: url('@/assets/carved/crest.webp') center bottom / 5.08rem 2.2rem repeat-x;
   }
-  .chip.chip-on {
-    background: #fff;
-    border-color: #fff;
-    color: #000;
+  .codex-crowned::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--frame) * -1 - 3.5rem);
+    left: 50%;
+    width: 10.5rem;
+    aspect-ratio: 30 / 14;
+    pointer-events: none;
+    background: url('@/assets/carved/book.webp') center / contain no-repeat;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.7));
+    @media (width >= 40rem) {
+      top: calc(var(--frame) * -1 - 3.1rem);
+      width: 13rem;
+    }
   }
+  /* Twisted column between the two leaves */
+  .column {
+    background:
+      url('@/assets/carved/capital.webp') top / 100% auto no-repeat,
+      url('@/assets/carved/column.webp') top / 100% auto repeat-y;
+    box-shadow:
+      5px 0 9px rgb(0 0 0 / 0.6),
+      -5px 0 9px rgb(0 0 0 / 0.6);
+  }
+
+  /* ---------- Leaves of the book, sunk into the frame ---------- */
+  .leaf-lapis {
+    color: var(--color-vellum);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+    background:
+      radial-gradient(ellipse 90% 60% at 40% 12%, rgb(140 170 230 / 0.14), transparent 70%),
+      linear-gradient(rgb(5 9 20 / 0.35), rgb(4 7 16 / 0.62)),
+      url('@/assets/carved/lapis.webp') 0 0 / 22rem;
+    box-shadow:
+      inset 0 10px 22px rgb(0 0 0 / 0.85),
+      inset 0 0 34px rgb(0 0 0 / 0.75);
+  }
+  .parchment {
+    position: relative;
+    color: var(--color-ink);
+    background:
+      radial-gradient(ellipse 75% 60% at 72% 0%, rgb(255 226 150 / 0.3), transparent 70%),
+      radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(58 34 10 / 0.42)),
+      url('@/assets/carved/parchment.webp') 0 0 / 32rem;
+    box-shadow:
+      inset 0 12px 18px -4px rgb(28 14 3 / 0.75),
+      inset 10px 0 16px -6px rgb(28 14 3 / 0.6),
+      inset -8px 0 14px -6px rgb(28 14 3 / 0.55),
+      inset 0 -8px 16px -4px rgb(28 14 3 / 0.55);
+  }
+  /* Painted bar and raised gold ivy down the inner margin; narrow screens keep only the bar. */
+  .margin-vine {
+    padding-left: 1.6rem;
+    @media (width >= 48rem) {
+      padding-left: 4.9rem;
+    }
+  }
+  .margin-vine::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0.15rem;
+    width: 0.95rem;
+    background: url('@/assets/carved/margin.webp') left top / 4.3rem auto repeat-y;
+    @media (width >= 48rem) {
+      width: 4.3rem;
+    }
+  }
+  /* Brocade ribbon between two gilt rods */
+  .band {
+    --rod: linear-gradient(#5a3a10, #f3cf72 35%, #b67f2a 60%, #3a2307);
+    color: #f6d67e;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+    background:
+      var(--rod) top / 100% 5px no-repeat,
+      var(--rod) bottom / 100% 5px no-repeat,
+      linear-gradient(rgb(0 0 0 / 0.35), transparent 35% 65%, rgb(0 0 0 / 0.45)),
+      url('@/assets/carved/band.webp') center / 15rem;
+    box-shadow: 0 5px 9px rgb(0 0 0 / 0.65);
+  }
+
+  /* ---------- Tabs: carved lattice niches, the open one lit from inside ---------- */
+  .arcade {
+    background:
+      url('@/assets/carved/niche.webp') left top / auto 5rem repeat-x,
+      linear-gradient(rgb(26 12 3 / 0.5), rgb(12 5 1 / 0.8)),
+      url('@/assets/carved/board.webp') center / 70rem;
+  }
+  .niche {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-width: max-content;
+    max-width: 5.24rem;
+    padding-inline: 1px;
+  }
+  .niche > span:last-child {
+    padding-inline: 0.25rem;
+    color: #d3b984;
+    font-size: 1rem;
+    line-height: 1.7;
+    white-space: nowrap;
+    text-shadow: 0 2px 2px #000;
+    transition: color 0.2s;
+  }
+  .niche > span:first-child {
+    display: grid;
+    width: 100%;
+    height: 5rem;
+    padding-top: 0.75rem;
+    place-items: center;
+    background: url('@/assets/carved/niche.webp') center / 100% 100%;
+  }
+  .niche img {
+    height: 3.35rem;
+    object-fit: contain;
+    filter: brightness(0.72) drop-shadow(0 5px 4px rgb(0 0 0 / 0.85));
+    transition: filter 0.2s, transform 0.2s;
+  }
+  .niche:hover {
+    color: var(--color-vellum);
+  }
+  .niche:hover img {
+    filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.85));
+  }
+  .niche-on,
+  .niche-on:hover {
+    color: #ffd96b;
+  }
+  .niche-on > span:first-child {
+    background-image: url('@/assets/carved/niche-lit.webp');
+  }
+  .niche-on img,
+  .niche-on:hover img {
+    filter: brightness(1.12) drop-shadow(0 5px 5px rgb(70 30 0 / 0.95));
+    transform: scale(1.06);
+  }
+
+  /* The blue leaf beside a list, showing the selected entry */
+  .leaf-detail {
+    border: 0.45rem solid transparent;
+    border-image: url('@/assets/carved/plaque.webp') 20 / 0.45rem stretch;
+    background-clip: padding-box;
+  }
+  .figures > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid rgb(150 175 225 / 0.28);
+  }
+  .figures dd {
+    text-align: right;
+    font-weight: 600;
+    color: #ffd96b;
+  }
+
+  /* ---------- Writing ---------- */
+  .gilt {
+    color: #f0c968;
+    text-shadow:
+      0 1px 0 #6d4610,
+      0 2px 4px rgb(0 0 0 / 0.95);
+  }
+  .rubric {
+    font-family: var(--font-gothic);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--color-madder);
+    text-shadow: 0 1px 0 rgb(255 244 210 / 0.55);
+  }
+  .rubric::first-letter {
+    font-size: 1.3em;
+    color: var(--color-lapis);
+  }
+  .strip {
+    padding: 0.35rem 1.4rem;
+    background: url('@/assets/carved/strip-blue.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 1px 1px rgb(40 22 5 / 0.5));
+  }
+  .row {
+    border-bottom: 1px solid rgb(66 40 14 / 0.38);
+    box-shadow: 0 1px 0 rgb(255 246 214 / 0.35);
+  }
+  .row-pick:hover {
+    background: linear-gradient(90deg, transparent, rgb(214 164 54 / 0.34) 8% 92%, transparent);
+  }
+  .row-on,
+  .row-on:hover {
+    background: url('@/assets/carved/strip-gold.webp') center / 100% 104% no-repeat;
+  }
+
+  /* ---------- Figures: sunken enamel plates ---------- */
   .tile {
     display: flex;
     flex-direction: column;
-    border-radius: 0.75rem;
-    border: 1px solid rgb(255 255 255 / 0.1);
-    background: rgb(255 255 255 / 0.03);
-    padding: 0.35rem 0;
-    line-height: 1.2;
+    align-items: center;
+    line-height: 1.12;
+    color: var(--color-vellum);
+    text-shadow: 0 1px 2px #000;
+    border: 0.3rem solid transparent;
+    border-image: url('@/assets/carved/tile.webp') 22 fill / 0.5rem stretch;
+  }
+  /* A character's own picture in a gilt frame */
+  .picture {
+    object-fit: cover;
+    object-position: 50% 20%;
+    border: 0.25rem solid transparent;
+    border-image: url('@/assets/carved/tile.webp') 14 / 0.35rem stretch;
+  }
+  button.tile {
+    transition: filter 0.15s;
+  }
+  button.tile:hover {
+    filter: brightness(1.4);
   }
   .tile-label {
-    font-size: 10px;
-    color: rgb(255 255 255 / 0.5);
+    font-size: 0.8rem;
+    opacity: 0.85;
   }
   .tile-value {
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-size: 1.2rem;
+    font-weight: 600;
   }
-  .scroll-area {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+  .tile-on {
+    border-image: url('@/assets/carved/seal.webp') 32 fill / 0.6rem stretch;
   }
-  .chip:disabled {
-    opacity: 0.4;
+  .tile-on .tile-value {
+    color: #ffe08a;
+  }
+  /* Struck coin or cut gem in a gilt setting; empty when unused */
+  .bezant {
+    display: block;
+    width: 1.35rem;
+    height: 1.35rem;
+    background: url('@/assets/carved/socket.webp') center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+  }
+  .bezant-on {
+    background-image: url('@/assets/carved/coin-gp.webp');
+  }
+  .bezant-on.gem-red {
+    background-image: url('@/assets/carved/gem-red.webp');
+  }
+  .bezant-on.gem-green {
+    background-image: url('@/assets/carved/gem-green.webp');
+  }
+  /* A gilt channel holding coloured glass */
+  .trough {
+    display: flex;
+    height: 1.35rem;
+    border: 0.36rem solid transparent;
+    border-image: url('@/assets/carved/trough.webp') 13 fill / 0.36rem stretch;
+  }
+  .glass {
+    height: 100%;
+    background: linear-gradient(rgb(255 255 255 / 0.5), transparent 38%, rgb(0 0 0 / 0.5)), var(--glass);
+    box-shadow: inset 0 0 3px rgb(0 0 0 / 0.7);
+    transition: width 0.5s;
+  }
+
+  /* ---------- Controls: small gilt-edged plaques ---------- */
+  .btn {
+    padding: 0.05rem 0.55rem;
+    font-size: 1rem;
+    line-height: 1.35;
+    color: #edcf8b;
+    text-shadow: 0 1px 2px #000;
+    border: 0.3rem solid transparent;
+    border-image: url('@/assets/carved/plaque.webp') 20 fill / 0.42rem stretch;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.55));
+    transition: filter 0.15s, transform 0.1s;
+  }
+  .btn:hover {
+    filter: brightness(1.3) drop-shadow(0 2px 3px rgb(0 0 0 / 0.6));
+  }
+  .btn:active {
+    transform: translateY(1px);
+    filter: brightness(0.9);
+  }
+  .btn:disabled {
+    color: #b39c70;
+    filter: brightness(0.7) saturate(0.6);
     pointer-events: none;
   }
-  .panel {
-    border-radius: 1rem;
-    border: 1px solid rgb(255 255 255 / 0.1);
-    background: rgb(255 255 255 / 0.04);
-    padding: 1rem;
+  .btn-seal {
+    padding: 0.15rem 0.75rem;
+    color: #ffe39a;
+    border-width: 0.4rem;
+    border-image: url('@/assets/carved/seal.webp') 32 fill / 0.68rem stretch;
   }
   .field {
     width: 100%;
     min-width: 0;
-    border-radius: 0.6rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    background: rgb(255 255 255 / 0.05);
-    padding: 0.4rem 0.65rem;
-    font-size: 0.875rem;
-    color: #fff;
+    padding: 0.35rem 0.65rem;
+    font-size: 1rem;
+    color: inherit;
+    border: 1px solid rgb(60 34 10 / 0.55);
+    background: rgb(255 244 212 / 0.32);
+    box-shadow:
+      inset 0 2px 5px rgb(50 28 6 / 0.5),
+      0 1px 0 rgb(255 246 214 / 0.5);
+  }
+  .field::placeholder {
+    color: inherit;
+    font-style: italic;
+    opacity: 0.7;
+  }
+  .leaf-lapis .field,
+  .band .field {
+    color: var(--color-vellum);
+    border-color: #8a6426;
+    background: rgb(0 0 0 / 0.5);
+    box-shadow:
+      inset 0 3px 7px #000,
+      0 1px 0 rgb(255 214 120 / 0.3);
+  }
+  .field:focus {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 0;
+  }
+  .field option {
+    color: var(--color-ink);
+    background: #e6d9b5;
   }
   /* No up/down arrows in number fields */
   .field[type='number'] {
@@ -194,11 +509,22 @@
     appearance: none;
     margin: 0;
   }
-  .field:focus {
-    outline: none;
-    border-color: rgb(255 255 255 / 0.5);
+
+  /* An iron rod with a gilt bead */
+  .scroll-area::-webkit-scrollbar {
+    width: 18px;
+    height: 9px;
   }
-  .field option {
-    background: #18181b;
+  .scroll-area::-webkit-scrollbar-track {
+    background: linear-gradient(90deg, transparent 7px, #6b5230 7px 8px, #2a1a0a 8px 11px, transparent 11px);
+  }
+  .scroll-area::-webkit-scrollbar-thumb {
+    background: url('@/assets/carved/bead.webp') center / 16px no-repeat;
+  }
+  .scroll-area::-webkit-scrollbar-track:horizontal {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .scroll-area::-webkit-scrollbar-thumb:horizontal {
+    background: linear-gradient(#f3cf72, #7a5117);
   }
 }

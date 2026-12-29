@@ -1,63 +1,77 @@
 <script setup lang="ts">
-import Lightfall from '@/components/Lightfall/Lightfall.vue'
-import PillNav from '@/components/PillNav/PillNav.vue'
+import { useRoute } from 'vue-router'
 import logo from '@/assets/logo.svg'
 
+const LINKS = [
+  { label: 'Characters', href: '/' },
+  { label: 'Compendium', href: '/compendium' },
+  { label: 'Dice', href: '/photos' },
+]
+
+const route = useRoute()
+const isActive = (href: string) =>
+  href === '/' ? route.path === '/' || route.path.startsWith('/character') : route.path.startsWith(href)
 </script>
 
 <template>
-  <!-- Background -->
-  <div class="fixed inset-0 bg-black">
-    <Lightfall
-      :colors="['#ffffff']"
-      background-color="#94a3b8"
-      :speed="0.3"
-      :streak-count="2"
-      :streak-width="0.8"
-      :twinkle="0.3"
-      :background-glow="0.1"
-      :head-glow="0.6"
-      :bloom="0.35"
-      :mouse-interaction="false"
-      :hold-to-warp="false"
-      :intro="true"
-      :streak-length="1"
-      :density="0.6"
-      :glow="1"
-      :depth="0.5"
-      :zoom="3"
-      :mouse-strength="0.4"
-      :mouse-radius="0.45"
-      :lens="0.5"
-      :fade="0"
-      :light-mode="false"
-    />
+  <!-- A dark scriptorium wall lit by a candle from above -->
+  <div class="wall fixed inset-0" aria-hidden="true"><div class="candle absolute inset-0" /></div>
+
+  <div class="relative flex min-h-screen flex-col">
+    <header class="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[#4d3714] bg-black/85 px-4 sm:px-8">
+      <RouterLink to="/" class="flex items-center gap-2 font-gothic text-2xl gilt">
+        <img :src="logo" alt="" class="size-7" />
+        <span class="max-sm:sr-only">Grimoire</span>
+      </RouterLink>
+      <nav aria-label="Main" class="flex gap-5 font-gothic text-xl sm:gap-10 sm:text-2xl">
+        <RouterLink
+          v-for="link in LINKS"
+          :key="link.href"
+          :to="link.href"
+          class="relative transition-colors hover:text-vellum"
+          :class="isActive(link.href) ? 'nav-on text-vellum' : 'text-[#b8924a]'"
+          :aria-current="isActive(link.href) ? 'page' : undefined"
+        >
+          {{ link.label }}
+        </RouterLink>
+      </nav>
+      <span class="w-28 max-sm:hidden" />
+    </header>
+
+    <main class="flex flex-1 flex-col">
+      <RouterView />
+    </main>
   </div>
-
-  <header class="fixed left-6 top-6 z-20">
-  <PillNav
-    :logo="logo"
-    logo-alt="Grimoire"
-    :items="[
-      { label: 'Characters', href: '/' },
-      { label: 'Compendium', href: '/journal' },
-      { label: 'Dice', href: '/photos' }
-    ]"
-    active-href="/"
-    item-style="pill"
-    hover-effect="fill"
-    indicator="dot"
-    layout="split"
-    surface="glass"
-    size="md"
-    :bounce="0.3"
-    :stretch="0.5"
-    collapse="auto"
-    :intro="true"
-  />
-  </header>
-
-  <main class="relative z-10 min-h-screen text-white">
-    <RouterView />
-  </main>
 </template>
+
+<style scoped>
+.wall {
+  background:
+    radial-gradient(ellipse at 50% 20%, transparent, rgb(0 0 0 / 0.8) 80%),
+    url('@/assets/carved/wall.webp') 0 0 / 32rem;
+}
+.candle {
+  background: radial-gradient(ellipse 55% 45% at 50% 0%, rgb(255 168 66 / 0.3), transparent);
+  animation: flicker 5s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.8; }
+  22% { opacity: 1; }
+  38% { opacity: 0.72; }
+  61% { opacity: 0.95; }
+  79% { opacity: 0.78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .candle { animation: none; }
+}
+.nav-on::after {
+  content: '';
+  position: absolute;
+  bottom: -0.2rem;
+  left: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--color-gold);
+  transform: translateX(-50%) rotate(45deg);
+}
+</style>

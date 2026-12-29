@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import IlluminatedInitial from '@/components/IlluminatedInitial.vue'
+import DetailLeaf from '@/components/character/DetailLeaf.vue'
+import { medal } from '@/lib/art'
+import { KINDS, loadCompendium, searchEntries, type Entry, type Kind } from '@/lib/compendium'
+import { itemImage } from '@/lib/itemArt'
+
+const MEDALS: Record<Kind, string> = {
+  spells: 'spells',
+  monsters: 'monsters',
+  equipment: 'inventory',
+  'magic-items': 'features',
+  classes: 'overview',
+  races: 'people',
+  rules: 'journal',
+  conditions: 'conditions',
+}
+const picture = (e: Entry) =>
+  e.kind === 'equipment' || e.kind === 'magic-items' ? itemImage(e.name) : medal(MEDALS[e.kind])
+
+const route = useRoute()
+const router = useRouter()
+const entries = shallowRef<Entry[]>([])
+const status = ref('Loading…')
+const leaf = ref<InstanceType<typeof DetailLeaf> | null>(null)
+const article = ref<HTMLElement | null>(null)
+
+const open = computed(() => entries.value.find((e) => e.kind === route.params.kind && e.id === route.params.id))
+
+loadCompendium()
+  .then(async (all) => {
+    entries.value = all
+    status.value = ''
+    await nextTick()
+    if (open.value) leaf.value?.show()
+  })
+  .catch(() => (status.value = 'Could not load the compendium.'))
+
+// ---------- search ----------
+const query = ref('')
+const kind = ref<Kind | ''>('')
+const found = computed(() => searchEntries(entries.value, query.value))
+const counts = computed(() => {
+  const all = [...found.value.named, ...found.value.mentioned]
+  return Object.fromEntries(
+    Object.keys(KINDS).map((k) => [k, all.filter((e) => e.kind === k).length]),
+  ) as Record<Kind, number>
+})
+const total = computed(() => found.value.named.length + found.value.mentioned.length)
+const groups = computed(() =>
+  [
+    { title: query.value.trim() ? 'In the title' : '', list: found.value.named },
+    { title: 'Mentioned in the text', list: found.value.mentioned },
+  ]
+    .map((g) => ({ ...g, list: g.list.filter((e) => !kind.value || e.kind === kind.value) }))
+    .filter((g) => g.list.length),
+)
+
+// ---------- reading ----------
+const path = (e: Entry) => `/compendium/${e.kind}/${e.id}`
+function read(entry: Entry) {
+  router.push(path(entry))
+  leaf.value?.show()
+}
+
+/** Links inside an article open in the same leaf instead of reloading the page. */
+function follow(event: MouseEvent) {
+  const href = (event.target as Element).closest('a')?.getAttribute('href')
+  if (!href || event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  router.push(href)
+}
+watch(open, () => article.value?.closest('.scroll-area')?.scrollTo(0, 0), { flush: 'post' })
+</script>
+
+<template>
+  <!-- On large screens the page is exactly one screen tall; the list and the article scroll on their own. -->
+  <section
+    class="mx-auto flex w-full max-w-[98rem] flex-col px-2 pt-16 pb-3.5 sm:px-6 lg:h-[calc(max(100dvh,900px)-3rem)]"
+  >
+    <div class="codex codex-crowned flex flex-col lg:min-h-0 lg:flex-1">
+      <div class="arcade scroll-area flex shrink-0 overflow-x-auto" role="group" aria-label="Filter by category">
+        <button
+          v-for="[key, label, count] in [
+            ['', 'All', total] as const,
+            ...(Object.keys(KINDS) as Kind[]).map((k) => [k, KINDS[k], counts[k]] as const),
+          ]"
+          :key="key"
+          type="button"
+          class="niche !max-w-none"
+          :class="{ 'niche-on': kind === key }"
+          :aria-pressed="kind === key"
+          @click="kind = key"
+        >
+          <span><img :src="medal(key ? MEDALS[key] : 'all')" alt="" /></span>
+          <span>{{ label }} {{ count }}</span>
+        </button>
+      </div>
+
+      <div class="band z-10 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+        <input
+          v-model="query"
+          type="search"
+          aria-label="Search the compendium"
+          placeholder="Search spells, monsters, items and rules"
+          class="field max-w-[30rem] flex-1 max-sm:min-w-full"
+        />
+        <p v-if="status" class="text-vellum" role="status">{{ status }}</p>
+      </div>
+
+      <div
+        class="parchment margin-vine pr-2 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-5 lg:pr-4 lg:pb-4"
+      >
+        <div class="flex h-[75dvh] flex-col lg:h-auto lg:min-h-0">
+          <header class="flex items-center gap-4 pt-4 pb-3">
+            <IlluminatedInitial text="Compendium" class="size-14 shrink-0 sm:size-16" />
+            <h1 class="font-gothic text-3xl font-semibold sm:text-4xl">Compendium</h1>
+          </header>
+
+          <div class="scroll-area min-h-0 flex-1 overflow-y-scroll pr-2">
+            <section v-for="group in groups" :key="group.title">
+              <h2 v-if="group.title" class="strip mb-1 text-lg font-semibold">
+                {{ group.title }}
+              </h2>
+              <ul>
+                <li v-for="e in group.list" :key="path(e)" class="entry">
+                  <button
+                    type="button"
+                    class="row row-pick flex w-full items-center gap-3 px-2 py-1.5 text-left"
+                    :class="{ 'row-on': e === open }"
+                    :aria-current="e === open ? 'true' : undefined"
+                    @click="read(e)"
+                  >
+                    <img :src="picture(e)" alt="" loading="lazy" class="size-11 shrink-0" />
+                    <span class="min-w-0">
+                      <span class="block text-xl leading-tight font-semibold break-words">{{ e.name }}</span>
+                      <span class="block leading-tight italic">{{ e.sub }}</span>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+            <div v-if="!status && !groups.length" class="flex flex-col items-center gap-2 py-14 text-center text-lg">
+              <p class="rubric">Nothing found</p>
+              <template v-if="total">
+                <p>There are {{ total }} results in other categories.</p>
+                <button type="button" class="btn mt-2" @click="kind = ''">Search everything</button>
+              </template>
+              <p v-else>Try fewer words. Only the free rules are included, not the paid books.</p>
+            </div>
+          </div>
+        </div>
+
+        <DetailLeaf ref="leaf" label="Article" class="lg:mt-4">
+          <article ref="article" class="text-lg leading-snug" @click="follow">
+            <template v-if="open">
+              <header class="flex items-center gap-4">
+                <img :src="picture(open)" alt="" class="size-16 shrink-0" />
+                <div class="min-w-0">
+                  <h2 class="font-gothic text-3xl leading-none font-semibold gilt sm:text-4xl">{{ open.name }}</h2>
+                  <p class="mt-1 italic">{{ open.sub }}</p>
+                </div>
+              </header>
+              <!-- eslint-disable vue/no-v-html -- written by our own script, which escapes the source text -->
+              <dl v-if="open.facts.length" class="figures mt-3">
+                <div v-for="[label, value] in open.facts" :key="label">
+                  <dt class="shrink-0">{{ label }}</dt>
+                  <dd v-html="value" />
+                </div>
+              </dl>
+              <div class="prose-codex mt-3" v-html="open.html" />
+              <!-- eslint-enable vue/no-v-html -->
+            </template>
+            <template v-else>
+              <h2 class="font-gothic text-3xl font-semibold gilt">
+                {{ route.params.id && !status ? 'This article does not exist' : 'The free rules of D&D' }}
+              </h2>
+              <p class="mt-2">
+                Choose an article from the list, or search for anything: a spell, a monster, an item, a rule. Several words
+                narrow the search, such as “fire 3rd-level”.
+              </p>
+              <p class="mt-2">
+                These are the rules anyone may use, from 2014. Content from the paid books, such as the Twilight Domain, is
+                not included.
+              </p>
+            </template>
+            <p class="mt-5 text-sm opacity-75">
+              Rules text: SRD 5.1, Wizards of the Coast, CC BY 4.0. Item icons: game-icons.net, CC BY 3.0.
+            </p>
+          </article>
+        </DetailLeaf>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+/* Rows out of sight are not drawn, so a list of over a thousand stays quick. */
+.entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.7rem;
+}
+article :deep(a) {
+  color: #ffd96b;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 217 107 / 0.45);
+  text-underline-offset: 0.15em;
+}
+article :deep(a:hover) {
+  text-decoration-color: currentColor;
+}
+.prose-codex :deep(:is(p, ul, table)) {
+  margin-top: 0.6rem;
+}
+.prose-codex :deep(:is(h3, h4, h5)) {
+  margin-top: 1.1rem;
+  font-family: var(--font-gothic);
+  font-weight: 600;
+  line-height: 1.1;
+  color: #f0c968;
+}
+.prose-codex :deep(h3) {
+  padding-bottom: 0.2rem;
+  font-size: 1.6rem;
+  border-bottom: 1px solid #8a6426;
+}
+.prose-codex :deep(h4) {
+  font-size: 1.35rem;
+}
+.prose-codex :deep(h5) {
+  font-size: 1.15rem;
+}
+.prose-codex :deep(:is(h4, h5) + p) {
+  margin-top: 0.15rem;
+}
+.prose-codex :deep(strong) {
+  color: #ffd96b;
+}
+.prose-codex :deep(ul) {
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.prose-codex :deep(li::marker) {
+  color: var(--color-gold);
+}
+/* Wide tables scroll sideways on their own */
+.prose-codex :deep(table) {
+  display: block;
+  overflow-x: auto;
+  font-size: 1rem;
+  border-collapse: collapse;
+}
+.prose-codex :deep(:is(th, td)) {
+  padding: 0.25rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid rgb(150 175 225 / 0.28);
+}
+@media (width < 40rem) {
+  .prose-codex :deep(:is(th, td)) {
+    padding-inline: 0.28rem;
+  }
+}
+.prose-codex :deep(th) {
+  color: #ffd96b;
+  background: rgb(0 0 0 / 0.35);
+}
+</style>
